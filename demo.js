@@ -11,7 +11,8 @@ const answer = (data, status = 200) => new Response(JSON.stringify(data), {statu
 
 window.fetch = async (url, options = {}) => {
   if (url === '/state') return answer(view());
-  if (!['/save', '/approve', '/draft', '/render', '/restyle'].includes(url)) return realFetch(url, options);
+  if (!['/save', '/approve', '/draft', '/render', '/restyle', '/layout'].includes(url)) return realFetch(url, options);
+  if (url === '/layout') return new Response('{}', {status: 200});
   const body = JSON.parse(options.body || '{}');
   if (url === '/restyle') {
     // A browser stand-in for the director: applies the recipe's pacing, motion, transitions, zoom and captions.

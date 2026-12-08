@@ -67,6 +67,7 @@ main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:var(--
 .st.chapter{transform:translate(0,-50%);font-size:5cqw;color:var(--navy);background:var(--pink);border-right:2cqw solid var(--blue);border-radius:0 2cqw 2cqw 0;padding:1.5cqw 3cqw;animation:slide .22s ease-out}
 .st.note{font-size:4.4cqw;font-style:italic;color:var(--white);background:var(--navy);border-left:1.6cqw solid var(--pink);border-radius:1.6cqw;padding:1.6cqw 2.6cqw;white-space:normal;width:max-content;max-width:82%}
 @keyframes slide{from{translate:-100% 0}}
+.wipes{position:absolute;left:0;right:0;top:0;height:63%;overflow:hidden;pointer-events:none}
 .wipe{position:absolute;top:-10%;bottom:-10%;left:0;width:65%;background:var(--pink);border-left:2cqw solid var(--white);pointer-events:none}
 .wipe.second{background:var(--blue)}
 .intrologo{position:absolute;top:14%;left:15%;width:70%}
@@ -80,6 +81,13 @@ main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:var(--
 @keyframes bob{to{translate:0 -4cqw}}
 .endlogo{position:absolute;top:14%;left:18%;width:64%}
 .cta{position:absolute;bottom:26%;left:8%;right:8%;padding:2.5cqw;background:var(--white);border:.7cqw solid var(--pink);border-radius:4cqw;font-weight:800;font-size:5.4cqw;text-align:center}
+.st.chapter{margin-left:0;max-width:83%}
+.st.note{transform:translate(-50%,0) rotate(2deg);animation:none}
+.st.sparkle{width:26cqw;height:26cqw;animation:bob .35s ease-in-out infinite alternate}
+.st.sparkle svg{width:100%;height:100%}
+.endlogo{left:22.2%;width:55.6%}
+.intrologo{left:9.3%;width:81.5%}
+.cta{white-space:nowrap;width:max-content;max-width:94%;left:50%;right:auto;translate:-50% 0;bottom:25%;padding:1.8cqw 3.5cqw}
 .guide{position:absolute;left:0;right:0;border:0 dashed var(--blue);pointer-events:none}
 .controls{display:flex;gap:var(--s2);align-items:center;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #play{min-width:80px}
@@ -139,8 +147,13 @@ details>summary{min-height:var(--hit);line-height:var(--hit);cursor:pointer;font
   .player{position:sticky;top:0;z-index:4;background:var(--paper);padding:var(--s2) 0;gap:var(--s1);border-bottom:1px solid var(--rule)}
   .screen{width:calc(34vh*9/16);min-width:0}
   .player .extra{display:none}
-  .player.small .screen{width:calc(140px*9/16)}
-  .player.small~section #timebox,.player.small~section .box,.player.small~section .scene{scroll-margin-top:300px}
+  .player.small{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:var(--s2);height:156px;overflow:hidden;align-content:start}
+  .player.small .screen{grid-column:1;grid-row:1/span 3;width:calc(140px*9/16);height:140px}
+  .player.small .controls{grid-column:2;grid-row:2}
+  .player.small .controls #clock{display:none}
+  .player.small nav{grid-column:2;grid-row:3;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .player.small nav a,.player.small #save{font-size:11px;padding:0}
+  .player.small #shrink{grid-column:2;grid-row:1;position:static;justify-self:end}
   #timebox,.box,.scene{scroll-margin-top:calc(34vh + 150px)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
@@ -157,7 +170,7 @@ details>summary{min-height:var(--hit);line-height:var(--hit);cursor:pointer;font
     <button type="button" id="shrink" aria-pressed="false">Shrink</button>
     <div class="screen" id="screen">
       <div class="stage" id="stage"><video id="video" playsinline preload="auto"></video><img id="photo" src="logo.png" alt="" hidden><canvas id="hold" width="360" height="640" aria-hidden="true" hidden></canvas></div>
-      <div class="flash" id="flash"></div><div id="stickers"></div><div class="wipe" id="wipe1" hidden></div><div class="wipe second" id="wipe2" hidden></div>
+      <div class="flash" id="flash"></div><div id="stickers"></div><div class="wipes"><div class="wipe" id="wipe1" hidden></div><div class="wipe second" id="wipe2" hidden></div></div>
       <img class="intrologo" id="intrologo" src="logo.png" alt="" hidden>
       <div class="hook" id="hookview" hidden></div><div class="cap" id="cap"></div>
       <img class="endlogo" id="endlogo" src="logo.png" alt="" hidden><div class="cta" id="ctaview" hidden></div>
@@ -166,7 +179,7 @@ details>summary{min-height:var(--hit);line-height:var(--hit);cursor:pointer;font
     <div class="controls"><button class="primary" id="play">Play</button><input type="range" id="seek" min="0" step="0.1" value="0" aria-label="Position"><span id="clock"></span></div>
     <nav aria-label="Jump to"><a href="#timebox">Timeline</a><a href="#settings">Settings</a><a href="#scenes">Scenes</a><a href="#finish">Finish</a><button id="save" disabled>Save</button></nav>
     <p class="note extra" id="loading" role="status"></p>
-    <p class="note extra">Preview is approximate. The generated draft shows the exact motion, sound mix and loudness.</p>
+    <p class="note extra">Framing, zooms and overlay positions follow the renderer. Lettering, transitions and the sound mix are close; the draft is exact.</p>
   </div>
   <section>
     <div id="timebox"><h2 id="count">Timeline</h2>
@@ -248,13 +261,19 @@ function carry(oldW,marks,newW){
 }
 function say(t){$('msg').textContent=t;clearTimeout(say.t);if(t)say.t=setTimeout(()=>$('msg').textContent='',4000)}
 const draftKey=()=>'mm:'+state.plan.episode+':'+plan.version;
-function changed(){dirty=true;capKey=stKey='';header();try{localStorage.setItem(draftKey(),JSON.stringify(plan))}catch(e){}}
+let lay=null,layTimer=0;
+/* The server returns the renderer's own placement; without a server (public demo) the preview estimates. */
+function relayout(){clearTimeout(layTimer);layTimer=setTimeout(async()=>{const sent=JSON.stringify({plan});
+  try{const r=await fetch('/layout',{method:'POST',headers:{'Content-Type':'application/json','X-MM':'1'},body:sent});const j=await r.json();
+    if(r.ok&&j.scenes&&sent===JSON.stringify({plan})){lay=j;stKey='';show()}}catch(e){}},350)}
+const along=(keys,t)=>{if(!keys)return .5;for(let i=1;i<keys.length;i++){const [t0,x0]=keys[i-1],[t1,x1]=keys[i];if(t<t1)return x0+(x1-x0)*Math.max(0,Math.min(1,(t-t0)/Math.max(.01,t1-t0)))}return keys.at(-1)[1]};
+function changed(){lay=null;relayout();dirty=true;capKey=stKey='';header();try{localStorage.setItem(draftKey(),JSON.stringify(plan))}catch(e){}}
 function header(){
   $('episode').textContent=plan.title||plan.episode;
   $('version').textContent='Version '+plan.version;
   $('runtime').textContent=total().toFixed(1)+' s';
   const ok=plan.status==='approved'&&!dirty;
-  $('status').textContent=ok?'Approved':dirty?'Unsaved changes':'In review';
+  $('status').textContent=ok?'Approved':dirty?'Unsaved: save before drafting':'In review';
   $('status').className=ok?'approved':'';
   $('count').textContent='Timeline: '+plan.clips.length+' scenes, '+kept().length+' used';
   $('save').disabled=!dirty;
@@ -270,7 +289,7 @@ function header(){
     $('jobtext').textContent=job.error?kind+' failed after '+clock(job.seconds)+'. Press Generate to try again.\n'+job.error:
       busy?kind+': '+(job.stage||'working')+' · '+(job.percent||0)+'% · '+clock(job.seconds)+' elapsed':kind+' finished in '+clock(job.seconds)+'.';}
   const why=[];
-  if(dirty)why.push('Unsaved changes: Save first. Generate draft and Approve work on saved versions only.');
+  if(dirty)why.push('You have unsaved changes. Press Save before generating a draft: drafts and approval use saved versions only.');
   else if(f.draft)why.push('Generate draft is off because this version already has a draft. Save a change to make a new one.');
   if(busy)why.push('A render is running, so new renders are off.');
   if(!f.draft&&!busy)why.push('Download draft turns on when a draft has been generated.');
@@ -289,7 +308,7 @@ function stopHearing(){if(!hearing)return;const {a,b,label}=hearing;hearing=null
 function hear(name,b){
   const same=hearing?.b===b;stopHearing();if(same)return;
   setPlay(false);const a=sound(name);a.currentTime=0;a.audition=true;a.volume=.8;a.loop=false;
-  hearing={a,b,label:b.textContent};b.textContent='■ Stop';b.setAttribute('aria-pressed','true');a.onended=stopHearing;
+  hearing={a,b,label:b.textContent};b.textContent=name==='music'?'■ Stop':'♪ Playing…';b.setAttribute('aria-pressed','true');const since=performance.now(),mine=hearing;a.onended=()=>setTimeout(()=>{if(hearing===mine)stopHearing()},Math.max(0,900-(performance.now()-since)));
   a.play().catch(()=>{stopHearing();say('Could not play that sound')});
 }
 function fxOf(c){
@@ -299,14 +318,20 @@ function fxOf(c){
   return fx;
 }
 function edit(c){if(!c.fx){c.fx=fxOf(c);delete c.beats}c.fx.stickers??=[];c.fx.sfx??=[];return c.fx}
+const SPARKLES=(()=>{const d='M50 2C55 32 68 45 98 50C68 55 55 68 50 98C45 68 32 55 2 50C32 45 45 32 50 2Z';
+  return '<svg viewBox="0 0 240 240">'+[[40,40,1.6,'--pink'],[0,0,.9,'--blue'],[150,160,.8,'--white']].map(([x,y,z,f])=>'<path transform="translate('+x+' '+y+') scale('+z+')" d="'+d+'" style="fill:var('+f+');stroke:var(--navy);stroke-width:7"/>').join('')+'</svg>'})();
 function motion(c,s){
-  const fx=fxOf(c),d=dur(c),clamp=v=>Math.max(0,Math.min(1,v));
+  const k=kept().indexOf(c),seg=lay?.segments[k],fx=seg?{...fxOf(c),punch:seg.punch,freeze:seg.freeze,motion:seg.motion,angles:seg.angles}:fxOf(c),d=dur(c),clamp=v=>Math.max(0,Math.min(1,v));
+  const keys=lay?lay.scenes[k]?.reframe:c.reframe,at=along(keys,s);
+  for(const n of [$('video'),$('photo')])n.style.objectPosition=at*100+'% 50%';
   let scale=1,x=.5,y=.4,shift=0,blur=0,frozen=false,flash=0;
   const p=fx.punch,h=fx.freeze;
   if(fx.motion==='push')scale=1+.07*clamp(s/d);
   if(fx.motion==='pull')scale=1.09-.09*clamp(s/d);
   if(fx.motion==='slam')scale=s<.22?1.34-.31*clamp(s/.22):1.03+.1*clamp((s-.22)/d);
   if(fx.motion==='pan'){scale=1.1;shift=3.5-7*clamp(s/d)}
+  const angle=[...(fx.angles||[])].reverse().find(a=>s>=a.at);
+  if(angle){scale=angle.scale;x=angle.x??.5;y=angle.y??.4}
   if(p&&s>=p.at&&s<p.at+p.dur){scale=1+((p.scale||1.12)-1)*(1-(1-clamp((s-p.at)/.22))**3);x=p.x??.5;y=p.y??.4}
   if(h&&s>=h.at&&s<h.at+h.dur){frozen=true;scale=1+((h.scale||1.25)-1)*clamp((s-h.at)/.15);x=h.x??.5;y=h.y??.4}
   const t=clamp(s/.2);
@@ -316,7 +341,7 @@ function motion(c,s){
   const st=$('stage');st.style.transformOrigin=x*100+'% '+y*100+'%';st.style.transform='translateX('+shift+'%) scale('+scale+')';st.style.filter=blur?'blur('+blur+'px)':'';
   $('flash').style.opacity=flash;
   const hold=$('hold');
-  if(frozen&&hold.hidden&&!src(c).photo){hold.getContext('2d').drawImage($('video'),0,0,360,640);hold.hidden=false}
+  if(frozen&&hold.hidden&&!src(c).photo){const v=$('video'),cover=Math.max(360/v.videoWidth,640/v.videoHeight),w=360/cover,h=640/cover;hold.getContext('2d').drawImage(v,(v.videoWidth-w)*at,(v.videoHeight-h)/2,w,h,0,0,360,640);hold.hidden=false}
   if(!frozen)hold.hidden=true;
   const all=[...fx.stickers];
   if(fx.chapter)all.push({kind:'chapter',text:fx.chapter,at:Math.max(fx.chapterAt||0,plan.intro?2.1-(pos-s):0),dur:1.5,x:0,y:.17});
@@ -328,16 +353,22 @@ function motion(c,s){
       if(a<k.at+k.dur+gap&&b+gap>k.at){if(k.at-gap-a>=.8)b=k.at-gap;else{a=k.at+k.dur+gap;b=Math.max(b,a+Math.min(o.dur,1.2))}}}
     if(b-a>=.7&&a<d)placed.push({...o,at:a,dur:b-a});
   }
-  const live=placed.filter(o=>s>=o.at&&s<o.at+o.dur),key=live.map(o=>o.kind+o.text+o.x+o.y).join('|');
-  if(key!==stKey){stKey=key;$('stickers').replaceChildren(...live.map(o=>{const n=el('div',{className:'st '+o.kind,textContent:o.text});
-    n.style.left=o.kind==='chapter'?'0':o.kind==='note'?'50%':Math.max(20,Math.min(80,o.x*100))+'%';n.style.top=Math.max(15,Math.min(68,o.y*100))+'%';return n}))}
+  const live=lay?lay.overlays.filter(o=>pos>=o.at&&pos<o.at+o.dur):placed.filter(o=>s>=o.at&&s<o.at+o.dur),key=live.map(o=>o.kind+o.text+o.x+o.y+o.top).join('|');
+  if(key!==stKey){stKey=key;$('stickers').replaceChildren(...live.map(o=>{
+    const sparkle=o.kind==='emoji'&&o.text.startsWith('✨'),n=el('div',{className:'st '+(sparkle?'sparkle':o.kind),textContent:sparkle?'':o.text});
+    if(sparkle)n.innerHTML=SPARKLES;
+    const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))*100+'%';
+    if(o.kind==='chapter'){n.style.left='6.7%';n.style.top=((o.top||290)+55)/19.2+'%'}
+    else if(o.kind==='note'){n.style.left='50%';n.style.top=o.y*100+'%'}
+    else{n.style.left=clamp(o.x,.2,.8);n.style.top=clamp(o.y,.15,.68)}
+    return n}))}
   if(playing)fx.sfx.forEach((e,k)=>{const id=kept().indexOf(c)+':'+k;if(s>=e.at&&s<e.at+.3&&!fired.has(id)){fired.add(id);const a=sound(e.kind);a.currentTime=0;a.play().catch(()=>{})}});
 }
 function show(){
   const hit=locate(pos),v=$('video'),p=$('photo');
   if(!hit){v.pause();v.hidden=p.hidden=true;return}
   const {c,at}=hit,s=pos-at,local=c.start+s*speed(c),i=plan.clips.indexOf(c);
-  if(i!==cur){cur=i;mark(playing)}
+  if(i!==cur&&!(open&&open.decision==='drop'&&!playing)){cur=i;mark(playing)}
   if(scene!==c){scene=c;needSeek=true;$('hold').hidden=true}
   v.hidden=src(c).photo;p.hidden=!src(c).photo;
   const from=src(c).photo?before(c):c;
@@ -355,8 +386,10 @@ function show(){
   [$('wipe1'),$('wipe2')].forEach((n,k)=>{n.hidden=w1===null;if(w1!==null)n.style.transform='translateX('+(-120+Math.max(0,Math.min(1,(w1-k*.06)/.3))*300)+'%) skewX(-14deg)'});
   const opening=plan.intro&&plan.logo;$('intrologo').hidden=!(opening&&pos<1.8);
   const hook=$('hookview');hook.hidden=!(pos<(plan.intro?1.9:2.2)&&pos>=(plan.intro?.4:0)&&plan.hook);hook.textContent=plan.hook?.text||'';hook.className='hook '+(plan.hook?.id||'')+(opening?' low':'');
+  $('intrologo').style.top=(lay?.introTop??285)/19.2+'%';$('endlogo').style.top=(lay?.outroTop??166)/19.2+'%';
   const ending=plan.outro?pos>total()-2.2:plan.logo&&pos>total()-2.5;
   $('endlogo').hidden=!(plan.logo&&ending);$('ctaview').hidden=!(plan.outro?.cta&&ending);$('ctaview').textContent=plan.outro?.cta||'';
+  $('ctaview').style.fontSize=Math.min(56,Math.floor(860/Math.max(1,(plan.outro?.cta||'').length*.54)))/10.8+'cqw';
   const w=muted(c)||!plan.captions||(plan.outro&&ending)?[]:spoken(c);let n=-1;w.forEach((x,k)=>{if(x.start<=local)n=k});
   const on=n>=0&&local<=w[n].end+.5,key=on?i+':'+n:'';
   if(key!==capKey){capKey=key;$('cap').replaceChildren();
@@ -380,7 +413,7 @@ function tick(now){
   last=now;requestAnimationFrame(tick);
 }
 function setPlay(on){playing=on;if(on)stopHearing();$('play').textContent=on?'Pause':'Play';show()}
-function seekTo(t){pos=Math.max(0,Math.min(t,total()-.01));needSeek=true;fired.clear();$('hold').hidden=true;stKey=capKey='';show()}
+function seekTo(t){if(!lay&&state)relayout();pos=Math.max(0,Math.min(t,total()-.01));needSeek=true;fired.clear();$('hold').hidden=true;stKey=capKey='';show()}
 function jump(c){let at=0;for(const x of kept()){if(x===c){seekTo(at+.01);return true}at+=dur(x)}return false}
 function watch(c){if(!jump(c))return say('This scene is dropped');setPlay(true);if(matchMedia('(min-width:761px)').matches)$('screen').scrollIntoView({behavior:'smooth',block:'nearest'})}
 
@@ -414,7 +447,12 @@ function timeline(){
   }));
   $('timeline').scrollLeft=left;
 }
-function openScene(c){open=c;render();const n=$('scene'+plan.clips.indexOf(c));n.scrollIntoView({block:'start'});n.querySelector('.toggle').focus({preventScroll:true})}
+function openScene(c){
+  open=c;cur=plan.clips.indexOf(c);render();mark(true);
+  const n=$('scene'+cur),small=matchMedia('(max-width:760px)').matches,cover=small?$('player').offsetHeight:0;
+  scrollTo({top:n.getBoundingClientRect().top+scrollY-cover-8,behavior:'instant'});
+  n.querySelector('.toggle').focus({preventScroll:true});
+}
 const button=(text,onclick,props={})=>el('button',{type:'button',textContent:text,onclick,...props});
 const check=(text,value,set)=>{const box=el('input',{type:'checkbox',checked:value});box.onchange=()=>set(box.checked);return el('label',{className:'check'},box,text)};
 function choice(label,value,options,set){
@@ -436,10 +474,12 @@ async function drawWave(canvas,c){
 }
 let placing=null;
 function positioner(get,set){
-  const spots=[.25,.5,.72],names=['top','middle','bottom'],sides=['left','centre','right'];
-  const grid=el('div',{className:'pos',role:'group',ariaLabel:'Position presets'},...[.2,.4,.62].flatMap((y,r)=>spots.map((x,k)=>{
-    const o=get();return button('●',()=>{set(x,y);changed();render();seekTo(pos)},{ariaLabel:names[r]+' '+sides[k],ariaPressed:String(Math.abs(o.x-x)<.01&&Math.abs(o.y-y)<.01)})})));
-  return el('div',{},el('label',{textContent:'Position'}),grid,button('Tap the preview to place',()=>{setPlay(false);placing=(x,y)=>{set(x,y);changed();render();seekTo(pos)};$('screen').classList.add('placing');say('Now tap the spot on the preview')}));
+  const spots=[.25,.5,.72],ys=[.2,.4,.62],names=['top','middle','bottom'],sides=['left','centre','right'],marks=['↖','↑','↗','←','•','→','↙','↓','↘'];
+  const o=get(),is=(x,y)=>Math.abs(o.x-x)<.01&&Math.abs(o.y-y)<.01;let chosen='custom spot';
+  const grid=el('div',{className:'pos',role:'group',ariaLabel:'Position presets'},...ys.flatMap((y,r)=>spots.map((x,k)=>{
+    if(is(x,y))chosen=names[r]+' '+sides[k];
+    return button(marks[r*3+k],()=>{set(x,y);changed();render();seekTo(pos)},{ariaLabel:'Place '+names[r]+' '+sides[k],title:names[r]+' '+sides[k],ariaPressed:String(is(x,y))})})));
+  return el('div',{},el('label',{textContent:'Position: '+chosen}),grid,button('Tap the preview to place',()=>{setPlay(false);placing=(x,y)=>{set(x,y);changed();render();seekTo(pos)};$('screen').classList.add('placing');say('Now tap the spot on the preview')}));
 }
 function effects(c){
   const fx=fxOf(c),box=el('details',{},el('summary',{textContent:'Effects and sound'}));
@@ -450,7 +490,7 @@ function effects(c){
     if(fx[key]){const o=()=>edit(c)[key];f.append(el('div',{className:'grid'},
       number('Starts at (s)',()=>o().at,v=>o().at=v,.1,0,d),number('Lasts (s)',()=>o().dur,v=>o().dur=v,.1,.1,d),
       number('Strength (×)',()=>o().scale??1.12,v=>o().scale=v,.02,1,1.6),
-      ),positioner(()=>({x:fx[key].x??.5,y:fx[key].y??.4}),(x,y)=>{o().x=x;o().y=y;jump(c);seekTo(pos+o().at+.25)}))}
+      ),positioner(()=>({x:fx[key].x??.5,y:fx[key].y??.4}),(x,y)=>{Object.assign(o(),{x,y,pinned:true});jump(c);seekTo(pos+o().at+.25)}))}
     return f;
   };
   box.append(zoom('punch','Reaction zoom',{at:0,dur:1.4,scale:1.12,x:.5,y:.35}),zoom('freeze','Freeze frame',{at:Math.min(1,d/2),dur:.4,scale:1.2,x:.5,y:.4}),
@@ -458,11 +498,12 @@ function effects(c){
       choice('Motion',fx.motion||'',[['','Still'],['push','Slow push in'],['pull','Slow pull out'],['pan','Slow pan'],['slam','Slam onto reveal']],v=>{edit(c).motion=v;redo()}),
       choice('Transition into this scene',fx.transition||'',[['','Straight cut'],['zoom','Zoom'],['whip','Whip'],['flash','Flash'],['wipe','Signature wipe']],v=>{edit(c).transition=v;redo()}),
       ...(src(c).photo?[]:[choice('Speed',String(c.speed||1),[['1','Normal'],['1.25','1.25×'],['1.5','1.5×'],['1.8','1.8×'],['2','2×']],v=>{c.speed=+v;redo()})])));
+  if(fx.angles)box.append(check('Cut between two angles in this shot',true,()=>{delete edit(c).angles;redo()}));
   const stick=el('fieldset',{},el('legend',{textContent:'Stickers and callouts'}));
   fx.stickers.forEach((_,k)=>{const o=()=>edit(c).stickers[k],text=el('input',{type:'text',value:fx.stickers[k].text,ariaLabel:'Sticker text'});
     text.oninput=()=>{o().text=text.value;changed();show()};
     stick.append(el('div',{className:'grid'},choice('Type',fx.stickers[k].kind,[['emoji','Bouncing emoji'],['callout','Callout label'],['text','Big word']],v=>{o().kind=v;redo()}),el('div',{},el('label',{textContent:'Text or emoji'}),text),
-      number('Starts at (s)',()=>o().at,v=>o().at=v,.1,0,d),number('Lasts (s)',()=>o().dur,v=>o().dur=v,.1,.2,d),positioner(()=>fx.stickers[k],(x,y)=>{o().x=x;o().y=y;jump(c);seekTo(pos+o().at+.25)}),
+      number('Starts at (s)',()=>o().at,v=>o().at=v,.1,0,d),number('Lasts (s)',()=>o().dur,v=>o().dur=v,.1,.2,d),positioner(()=>fx.stickers[k],(x,y)=>{Object.assign(o(),{x,y,pinned:true});jump(c);seekTo(pos+o().at+.25)}),
       button('Remove sticker',()=>{edit(c).stickers.splice(k,1);redo()})))});
   stick.append(button('+ Add sticker',()=>{edit(c).stickers.push({kind:'emoji',text:'⭐',at:0,dur:Math.min(1.5,d),x:.7,y:.3});redo()}));
   const snd=el('fieldset',{},el('legend',{textContent:'Sound effects'}));
@@ -476,7 +517,7 @@ function effects(c){
     line('Chapter marker',fx.chapter||'',v=>{edit(c).chapter=v},'Blank for none'),
     line('Editorial comment',fx.note?.text||'',v=>{const e=edit(c);if(v)e.note={at:.3,dur:1.8,y:.2,...e.note,text:v};else delete e.note},'Blank for none'),
     choice('Music mood',fx.mood||'',[['','Steady'],['calm','Calm'],['build','Build up'],['payoff','Payoff']],v=>{edit(c).mood=v;changed();show()}));
-  if(fx.note){const o=()=>edit(c).note;story.append(el('div',{className:'grid'},number('Comment at (s)',()=>o().at,v=>o().at=v,.1,0,d),number('Comment lasts (s)',()=>o().dur??1.8,v=>o().dur=v,.1,.5,d),number('Comment height (0 to 1)',()=>o().y??.2,v=>o().y=v,.05,.15,.68)))}
+  if(fx.note){const o=()=>edit(c).note;story.append(el('div',{className:'grid'},number('Comment at (s)',()=>o().at,v=>o().at=v,.1,0,d),number('Comment lasts (s)',()=>o().dur??1.8,v=>o().dur=v,.1,.5,d),number('Comment height (0 to 1)',()=>o().y??.2,v=>Object.assign(o(),{y:v,pinned:true}),.05,.15,.68)))}
   box.append(story,stick,snd,button('Preview this scene',()=>watch(c)));
   box.open=!!c._fx;box.ontoggle=()=>Object.defineProperty(c,'_fx',{value:box.open,writable:true,configurable:true,enumerable:false});
   return box;
@@ -549,7 +590,6 @@ function card(c,i){
     if(c.dialogue!==undefined&&c.speakers)body.append(el('p',{className:'note',textContent:'This caption was edited by hand: after trimming, check that its words still match.'}));
   }
   captions(c,body);
-  if(c.reframe)body.append(el('p',{className:'note',textContent:'This scene follows the subject in the draft (reframed crop). The preview here shows the centre crop.'}));
   body.append(effects(c));
   const note=el('textarea',{rows:2,value:c.feedback||'',placeholder:'What should change here?'});
   note.oninput=()=>{c.feedback=note.value;changed()};
@@ -567,7 +607,7 @@ function render(){
 }
 function load(s){
   const openAt=plan?plan.clips.indexOf(open):-1;
-  state=s;plan=s.plan;dirty=false;
+  state=s;plan=s.plan;dirty=false;lay=null;
   try{const saved=localStorage.getItem(draftKey());if(saved){plan=JSON.parse(saved);dirty=true;say('Restored your unsaved changes.')}}catch(e){}
   plan.clips.forEach(c=>c.decision??='keep');
   open=plan.clips[openAt]??null;cur=-1;scene=null;
