@@ -11,8 +11,21 @@ const answer = (data, status = 200) => new Response(JSON.stringify(data), {statu
 
 window.fetch = async (url, options = {}) => {
   if (url === '/state') return answer(view());
-  if (!['/save', '/approve', '/draft', '/render'].includes(url)) return realFetch(url, options);
+  if (!['/save', '/approve', '/draft', '/render', '/restyle'].includes(url)) return realFetch(url, options);
   const body = JSON.parse(options.body || '{}');
+  if (url === '/restyle') {
+    // A browser stand-in for the director: applies the recipe's pacing, motion, transitions, zoom and captions.
+    const p = body.plan, r = SAMPLE.recipes[p.recipe];
+    let m = 0, t = 0;
+    for (const c of p.clips) {
+      if (!c.fx) continue;
+      if (c.mute) { c.fx.motion = r.motion[m++ % r.motion.length]; c.end = Math.min(c.end, c.start + r.silent_shot); }
+      if (c.fx.transition) c.fx.transition = r.transitions[t++ % r.transitions.length];
+      if (c.fx.punch) c.fx.punch.scale = r.zoom_scale;
+    }
+    p.captions = {words: 'auto', id: r.captions};
+    return answer({plan: p});
+  }
   const all = saved(), now = all.at(-1);
   const fail = (error) => answer({error}, 400);
   if ((url === '/save' || url === '/approve') && body.base !== now.version) return fail('a newer version was saved elsewhere; reload first');
@@ -99,8 +112,15 @@ function wire(el) {
 }
 
 function record(kind, version) {
-  if (!window.MediaRecorder) return say('This browser cannot record a draft');
-  job = {running: true, draft: kind === 'draft', error: null};
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+    job = {running: false, draft: kind === 'draft', error: 'This browser cannot record video. Try desktop Chrome or Safari.', percent: 0, seconds: 0};
+    state.render = job;
+    return header();
+  }
+  const began = Date.now();
+  job = {running: true, draft: kind === 'draft', error: null, percent: 0, stage: 'Recording the preview', seconds: 0};
+  state.render = job;
+  header();
   audio ??= new AudioContext();
   out ??= audio.createMediaStreamDestination();
   audio.resume();
@@ -114,8 +134,8 @@ function record(kind, version) {
   recorder.ondataavailable = (e) => chunks.push(e.data);
   recorder.onstop = () => {
     files[kind + ':' + version] = new Blob(chunks, {type});
-    job = null;
-    state.render = null;
+    job = {...job, running: false, percent: 100, error: chunks.length ? null : 'the browser recorded nothing'};
+    state.render = job;
     state.files = view().files;
     header();
     say('The ' + kind + ' is ready to download.');
@@ -127,7 +147,18 @@ function record(kind, version) {
     setPlay(true);
     recorder.start(500);
     const frame = () => {
-      paint(g, canvas.width / $('screen').clientWidth);
+      try {
+        paint(g, canvas.width / $('screen').clientWidth);
+      } catch (e) {
+        job = {...job, running: false, error: e.message};
+        state.render = job;
+        setPlay(false);
+        header();
+        return;
+      }
+      job.percent = Math.min(99, Math.round(pos / total() * 100));
+      job.seconds = Math.round((Date.now() - began) / 1000);
+      header();
       if (playing) requestAnimationFrame(frame);
       else recorder.stop();
     };
